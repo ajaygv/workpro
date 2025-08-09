@@ -1,12 +1,11 @@
 // routes/auth.routes.js
 import express from 'express';
 import bcrypt from 'bcryptjs';
-import db from '../config/db.js';
+import db from '../config/db.js'; // Must be mysql2 with promise support
 import { generateToken } from '../config/jwt.js';
 
 const router = express.Router();
 
-// 🟢 REGISTER Route
 router.post('/register', async (req, res) => {
   const { name, email, password, role } = req.body;
 
@@ -15,47 +14,58 @@ router.post('/register', async (req, res) => {
   }
 
   try {
-    // Check if user already exists
-    db.query('SELECT * FROM users WHERE email = ?', [email], async (err, results) => {
-      if (err) return res.status(500).json({ error: 'Server error' });
-      if (results.length > 0) return res.status(400).json({ message: 'User already exists' });
+    const [existingUsers] = await db.query('SELECT * FROM users WHERE email = ?', [email]);
 
-      // Hash password
-      const hashedPassword = await bcrypt.hash(password, 10);
+    if (existingUsers.length > 0) {
+      return res.status(400).json({ message: 'User already exists' });
+    }
 
-      // Insert new user
-      db.query(
-        'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
-        [name, email, hashedPassword, role],
-        (err, result) => {
-          if (err) return res.status(500).json({ error: 'Error creating user' });
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-          const user = { id: result.insertId, name, email, role };
-          const token = generateToken(user);
-          res.status(201).json({ token, user });
-        }
-      );
-    });
+    const [result] = await db.query(
+      'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
+      [name, email, hashedPassword, role]
+    );
+
+    const user = { id: result.insertId, name, email, role };
+    const token = generateToken(user);
+
+    res.status(201).json({ token, user });
   } catch (error) {
+    console.error('Registration error:', error);
     res.status(500).json({ error: 'Server error' });
   }
 });
 
-// 🟢 LOGIN Route (you already had this)
 router.post('/login', async (req, res) => {
   const { email, password } = req.body;
 
-  db.query('SELECT * FROM users WHERE email = ?', [email], async (err, results) => {
-    if (err) return res.status(500).json({ error: 'Server error' });
-    if (results.length === 0) return res.status(401).json({ message: 'User not found' });
+  if (!email || !password) {
+    return res.status(400).json({ message: 'Email and password required' });
+  }
+
+  try {
+    const [results] = await db.query('SELECT * FROM users WHERE email = ?', [email]);
+
+    if (results.length === 0) {
+      return res.status(401).json({ message: 'User not found' });
+    }
 
     const user = results[0];
     const valid = await bcrypt.compare(password, user.password);
-    if (!valid) return res.status(401).json({ message: 'Invalid password' });
+
+    if (!valid) {
+      return res.status(401).json({ message: 'Invalid password' });
+    }
 
     const token = generateToken(user);
+
     res.json({ token, user: { id: user.id, name: user.name, role: user.role } });
-  });
+  } catch (error) {
+    console.error('Login error:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
 export default router;
+
