@@ -1,26 +1,16 @@
-import jwt from "jsonwebtoken";
-import { db } from "../config/db.js";
+import jwt from 'jsonwebtoken';
 
 export const protect = (req, res, next) => {
-  let token;
+  const header = req.headers.authorization || req.headers.Authorization;
+  if (!header?.startsWith?.('Bearer ')) return res.status(401).json({ message: 'No token' });
 
-  if (
-    req.headers.authorization &&
-    req.headers.authorization.startsWith("Bearer")
-  ) {
-    token = req.headers.authorization.split(" ")[1];
-  }
-
-  if (!token) {
-    return res.status(401).json({ message: "Not authorized, no token" });
-  }
-
+  const token = header.split(' ')[1];
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    // Attach user object to request
-    req.user = decoded;
-    next();
-  } catch (error) {
-    return res.status(401).json({ message: "Not authorized, token failed" });
+    req.user = decoded; // { id, role, iat, exp }
+    return next();
+  } catch (err) {
+    console.error('JWT verify error:', err);
+    return res.status(401).json({ message: 'Invalid token' });
   }
 };

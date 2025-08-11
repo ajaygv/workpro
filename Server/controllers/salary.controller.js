@@ -1,46 +1,53 @@
 import { db } from '../config/db.js';
 
 // ✅ Get logged-in user's salary
-export const getMySalary = (req, res) => {
-  const user_id = req.user.id;
-  db.query("SELECT * FROM salary WHERE user_id = ?", [user_id], (err, results) => {
-    if (err) {
-      console.error(err);
-      return res.status(500).json({ message: "DB error" });
-    }
-    res.json(results);
-  });
+export const getMySalary = async (req, res) => {
+  try {
+    const salaries = await Salary.find({ user: req.user.id });
+    res.json(salaries);
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching salary", error: error.message });
+  }
 };
+
 
 
 // ✅ Create Salary (logged-in user)
 export const createSalary = (req, res) => {
-  const { basic, allowances, deductions, month_year } = req.body;
-  const user_id = req.user.id; // 🔹 pulled from JWT
+  const { month_year, basic, allowances = 0, deductions = 0 } = req.body;
+  const user_id = req.user.id;
 
-  db.query(
-    'INSERT INTO salary (user_id, basic, allowances, deductions, month_year) VALUES (?, ?, ?, ?, ?)',
-    [user_id, basic || 0, allowances || 0, deductions || 0, month_year],
-    (err, result) => {
-      if (err) return res.status(500).json({ message: 'Insert failed' });
-      res.status(201).json({ id: result.insertId });
+  if (!month_year || !basic) {
+    return res.status(400).json({ message: 'month_year and basic salary are required' });
+  }
+
+  const sql = `
+    INSERT INTO salary (user_id, month_year, basic, allowances, deductions)
+    VALUES (?, ?, ?, ?, ?)
+  `;
+
+  db.query(sql, [user_id, month_year, basic, allowances, deductions], (err, result) => {
+    if (err) {
+      console.error('DB Insert error:', err);
+      return res.status(500).json({ message: 'Error saving salary', error: err.message });
     }
-  );
+    res.status(201).json({ message: 'Salary saved successfully', id: result.insertId });
+  });
 };
 
 // ✅ Get salaries of logged-in user
 export const getMySalaries = (req, res) => {
   const user_id = req.user.id;
-  db.query(
-    'SELECT * FROM salary WHERE user_id = ? ORDER BY created_at DESC',
-    [user_id],
-    (err, results) => {
-      if (err) return res.status(500).json({ message: 'DB error' });
-      res.json(results);
-    }
-  );
-};
+  const sql = `SELECT * FROM salary WHERE user_id = ? ORDER BY created_at DESC`;
 
+  db.query(sql, [user_id], (err, results) => {
+    if (err) {
+      console.error('DB Select error:', err);
+      return res.status(500).json({ message: 'Error fetching salaries', error: err.message });
+    }
+    res.json(results);
+  });
+};
 // ✅ Update Salary (Admin/HR only)
 export const updateSalary = (req, res) => {
   const { id } = req.params;
