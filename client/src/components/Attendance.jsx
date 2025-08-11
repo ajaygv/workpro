@@ -44,43 +44,72 @@ export default function AttendanceForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className="attendance-form" onSubmit={handleSubmit}>
+  <div className="form-group">
+    <label className="form-label">
+      Date <span className="required-indicator"></span>
+    </label>
+    <input
+      className="form-input"
+      type="date"
+      name="date"
+      value={form.date}
+      onChange={handleChange}
+      required
+    />
+  </div>
+
+  <div className="form-group">
+    <label className="form-label">
+      Status <span className="required-indicator"></span>
+    </label>
+    <select
+      className="form-select"
+      name="status"
+      value={form.status}
+      onChange={handleChange}
+      required
+    >
+      <option value="">Select Status</option>
+      <option value="present">Present</option>
+      <option value="absent">Absent</option>
+    </select>
+  </div>
+
+  <div className="form-group">
+    <label className="form-label">Check-in/Check-out Times</label>
+    <div className="time-inputs">
       <input
-        type="date"
-        name="date"
-        value={form.date}
-        onChange={handleChange}
-        required
-      />
-      <select
-        name="status"
-        value={form.status}
-        onChange={handleChange}
-        required
-      >
-        <option value="">Select Status</option>
-        <option value="present">Present</option>
-        <option value="absent">Absent</option>
-      </select>
-      <input
+        className="form-input"
         type="time"
         name="check_in"
         value={form.check_in}
         onChange={handleChange}
       />
       <input
+        className="form-input"
         type="time"
         name="check_out"
         value={form.check_out}
         onChange={handleChange}
       />
-      <textarea
-        name="notes"
-        placeholder="Notes"
-        value={form.notes}
-        onChange={handleChange}
-      ></textarea>
-      <button type="submit">Save Attendance</button>
-    </form>
+    </div>
+  </div>
+
+  <div className="form-group">
+    <label className="form-label">Notes</label>
+    <textarea
+      className="form-textarea"
+      name="notes"
+      placeholder="Enter any additional notes..."
+      value={form.notes}
+      onChange={handleChange}
+    ></textarea>
+  </div>
+
+  <button className="submit-btn" type="submit">
+    Save Attendance
+  </button>
+</form>
   );
 }
