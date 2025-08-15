@@ -1,37 +1,36 @@
-import React, { useEffect, useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useAuth } from "../context/AuthContext"; // ✅ Import AuthContext
 import './Dashboard.css';
 
 export default function Dashboard() {
-  const [role, setRole] = useState("");
+  const { user, logout, authLoading } = useAuth(); // ✅ Get user data and logout from context
   const [activePanel, setActivePanel] = useState("dashboard");
 
   useEffect(() => {
-    const storedRole = localStorage.getItem("role");
-    if (!storedRole) {
+    if (!authLoading && !user) {
       window.location.href = "/";
-    } else {
-      setRole(storedRole);
     }
-  }, []);
+  }, [authLoading, user]);
 
-  const handleLogout = () => {
-    localStorage.clear();
-    window.location.href = "/";
-  };
+  if (authLoading) {
+    return <div className="loading">Loading...</div>;
+  }
+
+  if (!user) return null;
 
   return (
     <div className="dashboard">
       {/* Sidebar */}
       <div className="sidebar">
         <div className="sidebar-header">
-          <h2>HR Portal</h2>
+          <h2>WORK-EZ PORTAL</h2>
           <div className="user-info">
             <div className="user-avatar">
-              {role.charAt(0).toUpperCase()}
+              {user.username ? user.username.charAt(0).toUpperCase() : ""}
             </div>
             <div>
-              <h3>{role.toUpperCase()}</h3>
-              <p>Welcome back!</p>
+              <h3>{user.username}</h3>
+              <p>{user.role.toUpperCase()}</p>
             </div>
           </div>
         </div>
@@ -43,38 +42,22 @@ export default function Dashboard() {
           >
             <i className="fas fa-tachometer-alt"></i> Dashboard
           </button>
-          
-          <button 
-            className={activePanel === "attendance" ? "active" : ""}
-            onClick={() => window.location.href = "/attendance"}
-          >
+          <button onClick={() => window.location.href = "/attendance"}>
             <i className="fas fa-calendar-check"></i> Attendance
           </button>
-          
-          <button 
-            className={activePanel === "tasks" ? "active" : ""}
-            onClick={() => window.location.href = "/tasks"}
-          >
+          <button onClick={() => window.location.href = "/tasks"}>
             <i className="fas fa-tasks"></i> Tasks
           </button>
-          
-          <button 
-            className={activePanel === "leaves" ? "active" : ""}
-            onClick={() => window.location.href = "/leaves"}
-          >
+          <button onClick={() => window.location.href = "/leaves"}>
             <i className="fas fa-umbrella-beach"></i> Leave Requests
           </button>
-          
-          <button 
-            className={activePanel === "salary" ? "active" : ""}
-            onClick={() => window.location.href = "/salary"}
-          >
+          <button onClick={() => window.location.href = "/salary"}>
             <i className="fas fa-money-bill-wave"></i> Salary
           </button>
         </nav>
 
         <div className="sidebar-footer">
-          <button className="logout-btn" onClick={handleLogout}>
+          <button className="logout-btn" onClick={logout}>
             <i className="fas fa-sign-out-alt"></i> Logout
           </button>
         </div>
@@ -85,43 +68,26 @@ export default function Dashboard() {
         <div className="content-header">
           <h1>Dashboard</h1>
           <div className="date-indicator">
-            <i className="fas fa-calendar-day"></i> {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+            <i className="fas fa-calendar-day"></i> 
+            {new Date().toLocaleDateString('en-US', { 
+              weekday: 'long', 
+              year: 'numeric', 
+              month: 'long', 
+              day: 'numeric' 
+            })}
           </div>
         </div>
 
         <div className="welcome-card">
           <div className="welcome-text">
-            <h2>Welcome, {role.toUpperCase()}!</h2>
+            <h2>Welcome, {user.username}!</h2>
             <p>Here's what you can do today</p>
-          </div>
-          <div className="stats">
-            <div className="stat-item">
-              <i className="fas fa-calendar"></i>
-              <div>
-                <h3>28</h3>
-                <p>Days Present</p>
-              </div>
-            </div>
-            <div className="stat-item">
-              <i className="fas fa-tasks"></i>
-              <div>
-                <h3>5</h3>
-                <p>Active Tasks</p>
-              </div>
-            </div>
-            <div className="stat-item">
-              <i className="fas fa-coins"></i>
-              <div>
-                <h3>$4,850</h3>
-                <p>This Month</p>
-              </div>
-            </div>
           </div>
         </div>
 
         {/* Role-specific panels */}
         <div className="dashboard-panels">
-          {role === "admin" && (
+          {user.role === "admin" && (
             <div className="panel admin-panel">
               <h2><i className="fas fa-crown"></i> Admin Panel</h2>
               <ul>
@@ -135,7 +101,7 @@ export default function Dashboard() {
             </div>
           )}
 
-          {role === "hr" && (
+          {user.role === "hr" && (
             <div className="panel hr-panel">
               <h2><i className="fas fa-user-tie"></i> HR Panel</h2>
               <ul>
@@ -149,7 +115,7 @@ export default function Dashboard() {
             </div>
           )}
 
-          {role === "employee" && (
+          {user.role === "employee" && (
             <div className="panel employee-panel">
               <h2><i className="fas fa-user"></i> Employee Panel</h2>
               <ul>
@@ -162,60 +128,6 @@ export default function Dashboard() {
               </ul>
             </div>
           )}
-
-          {/* Quick Actions Card */}
-          <div className="panel quick-actions">
-            <h2><i className="fas fa-bolt"></i> Quick Actions</h2>
-            <div className="actions-grid">
-              <button onClick={() => window.location.href = "/attendance"}>
-                <i className="fas fa-fingerprint"></i> Check In
-              </button>
-              <button onClick={() => window.location.href = "/tasks"}>
-                <i className="fas fa-plus"></i> Create Task
-              </button>
-              <button onClick={() => window.location.href = "/leaves"}>
-                <i className="fas fa-umbrella-beach"></i> Request Leave
-              </button>
-              <button onClick={() => window.location.href = "/salary"}>
-                <i className="fas fa-file-invoice"></i> Salary Slip
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Recent Activity */}
-        <div className="recent-activity">
-          <h2><i className="fas fa-history"></i> Recent Activity</h2>
-          <ul>
-            <li>
-              <i className="fas fa-check-circle success"></i>
-              <div>
-                <p>You checked in today at 9:05 AM</p>
-                <small>Today, 9:05 AM</small>
-              </div>
-            </li>
-            <li>
-              <i className="fas fa-tasks warning"></i>
-              <div>
-                <p>Task "Q3 Report" is due tomorrow</p>
-                <small>Yesterday, 3:45 PM</small>
-              </div>
-            </li>
-            <li>
-              <i className="fas fa-coins info"></i>
-              <div>
-                <p>August salary has been processed</p>
-                <small>Aug 31, 2023</small>
-              </div>
-            </li>
-            <li>
-              <i className="fas fa-calendar-check primary"></i>
-              <div>
-                <p>Your leave request for Sep 10-12 was approved</p>
-                <small>Aug 28, 2023</small>
-              </div>
-            </li>
-          </ul>
         </div>
       </div>
     </div>

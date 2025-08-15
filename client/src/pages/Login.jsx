@@ -19,7 +19,7 @@ export default function LoginRegister() {
     try {
       const res = await API.post("/auth/login", { email, password });
       localStorage.setItem("token", res.data.token);
-      localStorage.setItem("role", res.data.role);
+      localStorage.setItem("user.role", res.data.role);
       navigate("/dashboard");
     } catch (err) {
       setError(err.response?.data?.message || "Login failed");

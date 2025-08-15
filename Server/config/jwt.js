@@ -1,12 +1,14 @@
 import jwt from 'jsonwebtoken';
-const secret = process.env.JWT_SECRET || 'secret';
+import dotenv from 'dotenv';
+dotenv.config();
 
-export const generateToken = (user) =>
-  jwt.sign({ id: user.id, role: user.role }, secret, { expiresIn: '1d' });
+export const generateToken = (payload) => {
+  return jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1d' });
+};
 
 export const verifyToken = (token) => {
   try {
-    return jwt.verify(token, secret);
+    return jwt.verify(token, process.env.JWT_SECRET);
   } catch (err) {
     return null;
   }
